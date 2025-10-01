@@ -66,22 +66,21 @@ else
     echo ""
 fi
 
-# Check if Daytona is installed
-echo "🔍 Checking for Daytona..."
-if command -v daytona &> /dev/null; then
-    echo "✅ Daytona is installed"
+# Check if Docker is installed
+echo "🔍 Checking for Docker..."
+if command -v docker &> /dev/null; then
+    echo "✅ Docker is installed"
     
-    # Check if Daytona MCP server is running
-    if curl -s http://localhost:3986/health > /dev/null 2>&1; then
-        echo "✅ Daytona MCP server is running"
+    # Check if Docker is running
+    if docker ps > /dev/null 2>&1; then
+        echo "✅ Docker is running"
     else
-        echo "⚠️  Daytona MCP server is not running"
-        echo "   Initialize (first time): daytona mcp init"
-        echo "   Start server: daytona mcp start"
+        echo "⚠️  Docker is not running"
+        echo "   Start Docker Desktop or run: sudo systemctl start docker"
     fi
 else
-    echo "⚠️  Daytona is not installed"
-    echo "   Install it with: curl -sf https://download.daytona.io/daytona/install.sh | sh"
+    echo "⚠️  Docker is not installed"
+    echo "   Install from: https://docs.docker.com/get-docker/"
 fi
 echo ""
 
@@ -90,10 +89,9 @@ echo "✨ Setup complete!"
 echo ""
 echo "Next steps:"
 echo "1. Edit .env.local with your API keys"
-echo "2. Initialize Daytona MCP (first time): daytona mcp init"
-echo "3. Start Daytona MCP server: daytona mcp start"
-echo "4. Run the development server: npm run dev"
-echo "5. Open http://localhost:3000 in your browser"
+echo "2. Ensure Docker is running: docker ps"
+echo "3. Run the development server: npm run dev"
+echo "4. Open http://localhost:3000 in your browser"
 echo ""
 echo "📚 Documentation:"
 echo "   - README.md - Overview and usage"

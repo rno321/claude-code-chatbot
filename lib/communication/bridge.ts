@@ -1,4 +1,4 @@
-import { DaytonaClient } from "../mcp/daytona-client";
+import { DockerSandboxClient } from "../sandbox/docker-sandbox";
 import { ChatbotAgent } from "../chatbot/agent";
 import { Message } from "../types";
 
@@ -22,12 +22,12 @@ export class CommunicationBridge {
         workspaceId: string,
         onQuestion: (question: string) => Promise<string>
     ): Promise<void> {
-        const daytonaClient = new DaytonaClient();
-        await daytonaClient.connect();
+        const sandboxClient = new DockerSandboxClient();
+        await sandboxClient.connect();
 
         try {
             // Check for QUESTIONS.md file
-            const questionsFile = await this.checkForQuestionsFile(daytonaClient, workspaceId);
+            const questionsFile = await this.checkForQuestionsFile(sandboxClient, workspaceId);
 
             if (questionsFile) {
                 // Parse questions and send to chatbot
@@ -35,16 +35,16 @@ export class CommunicationBridge {
 
                 for (const question of questions) {
                     const answer = await onQuestion(question);
-                    await this.sendAnswerToSandbox(daytonaClient, workspaceId, question, answer);
+                    await this.sendAnswerToSandbox(sandboxClient, workspaceId, question, answer);
                 }
             }
         } finally {
-            await daytonaClient.disconnect();
+            await sandboxClient.disconnect();
         }
     }
 
     private async checkForQuestionsFile(
-        client: DaytonaClient,
+        client: DockerSandboxClient,
         workspaceId: string
     ): Promise<string | null> {
         try {
@@ -81,7 +81,7 @@ export class CommunicationBridge {
     }
 
     private async sendAnswerToSandbox(
-        client: DaytonaClient,
+        client: DockerSandboxClient,
         workspaceId: string,
         question: string,
         answer: string
@@ -110,12 +110,12 @@ export class CommunicationBridge {
         workspaceId: string,
         onUpdate: (update: string) => void
     ): Promise<void> {
-        const daytonaClient = new DaytonaClient();
-        await daytonaClient.connect();
+        const sandboxClient = new DockerSandboxClient();
+        await sandboxClient.connect();
 
         try {
             // Read the build log
-            const logResult = await daytonaClient.readFile(workspaceId, "/workspace/build.log");
+            const logResult = await sandboxClient.readFile(workspaceId, "/workspace/build.log");
 
             if (logResult.content[0].type === "text") {
                 onUpdate(logResult.content[0].text);
@@ -123,7 +123,7 @@ export class CommunicationBridge {
         } catch (error) {
             console.error("Error streaming sandbox updates:", error);
         } finally {
-            await daytonaClient.disconnect();
+            await sandboxClient.disconnect();
         }
     }
 

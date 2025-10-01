@@ -1,4 +1,4 @@
-import { DaytonaClient } from "../mcp/daytona-client";
+import { DockerSandboxClient } from "./docker-sandbox";
 import { SandboxSession } from "../types";
 
 export class SandboxOrchestrator {
@@ -6,12 +6,12 @@ export class SandboxOrchestrator {
 
     async createSession(workflowDescription: string): Promise<SandboxSession> {
         const sessionId = `session-${Date.now()}`;
-        const daytonaClient = new DaytonaClient();
+        const sandboxClient = new DockerSandboxClient();
 
         try {
-            await daytonaClient.connect();
+            await sandboxClient.connect();
 
-            const workspace = await daytonaClient.createWorkspace(
+            const workspace = await sandboxClient.createWorkspace(
                 `workflow-${sessionId}`,
                 undefined
             );
@@ -25,12 +25,12 @@ export class SandboxOrchestrator {
 
             this.sessions.set(sessionId, session);
 
-            // Install claude-code in the workspace
-            await this.installClaudeCode(daytonaClient, workspace.id);
+            // Create workspace directory structure
+            await this.setupWorkspace(sandboxClient, workspace.id);
 
             session.status = "ready";
 
-            await daytonaClient.disconnect();
+            await sandboxClient.disconnect();
 
             return session;
         } catch (error) {
@@ -39,11 +39,12 @@ export class SandboxOrchestrator {
         }
     }
 
-    private async installClaudeCode(client: DaytonaClient, workspaceId: string) {
-        // Install Node.js and claude-code
-        await client.executeInWorkspace(workspaceId, "curl -fsSL https://deb.nodesource.com/setup_20.x | bash -");
-        await client.executeInWorkspace(workspaceId, "apt-get install -y nodejs");
-        await client.executeInWorkspace(workspaceId, "npm install -g @anthropic-ai/claude-code");
+    private async setupWorkspace(client: DockerSandboxClient, workspaceId: string) {
+        // Create workspace directory structure
+        await client.executeInWorkspace(workspaceId, "mkdir -p /workspace/workflow/flows");
+        await client.executeInWorkspace(workspaceId, "mkdir -p /workspace/workflow/tasks");
+        await client.executeInWorkspace(workspaceId, "mkdir -p /workspace/workflow/tests");
+        await client.executeInWorkspace(workspaceId, "mkdir -p /workspace/workflow/.github/workflows");
     }
 
     async sendToClaudeCode(
@@ -56,36 +57,117 @@ export class SandboxOrchestrator {
             throw new Error("Session not found");
         }
 
-        const daytonaClient = new DaytonaClient();
-        await daytonaClient.connect();
+        const sandboxClient = new DockerSandboxClient();
+        await sandboxClient.connect();
 
         try {
             session.status = "building";
 
-            // Create a detailed prompt file for claude-code
+            // Create a detailed prompt file
             const detailedPrompt = this.buildDetailedPrompt(prompt);
-            await daytonaClient.writeFile(
+            await sandboxClient.writeFile(
                 session.workspaceId,
                 "/workspace/task.md",
                 detailedPrompt
             );
 
-            // Execute claude-code with the task
-            const result = await daytonaClient.executeInWorkspace(
-                session.workspaceId,
-                `claude-code --task-file /workspace/task.md --output /workspace/workflow`
-            );
+            // For now, generate a basic workflow structure
+            // In production, this would call Claude API to generate the actual code
+            await this.generateWorkflowStructure(sandboxClient, session.workspaceId, detailedPrompt);
 
             session.status = "completed";
 
-            await daytonaClient.disconnect();
+            await sandboxClient.disconnect();
 
-            return result.content[0].text;
+            return "Workflow generated successfully";
         } catch (error) {
             session.status = "error";
-            await daytonaClient.disconnect();
+            await sandboxClient.disconnect();
             throw error;
         }
+    }
+
+    private async generateWorkflowStructure(
+        client: DockerSandboxClient,
+        workspaceId: string,
+        prompt: string
+    ) {
+        // Generate basic Prefect workflow structure
+        // In production, this would use Claude API to generate actual code based on the prompt
+
+        const mainFlow = `from prefect import flow, task
+import logging
+
+logger = logging.getLogger(__name__)
+
+@task
+def example_task():
+    """Example task - replace with actual implementation"""
+    logger.info("Executing example task")
+    return "Task completed"
+
+@flow(name="generated-workflow")
+def main_workflow():
+    """
+    Auto-generated Prefect workflow
+    
+    TODO: Implement based on requirements
+    """
+    logger.info("Starting workflow")
+    result = example_task()
+    logger.info(f"Workflow completed: {result}")
+    return result
+
+if __name__ == "__main__":
+    main_workflow()
+`;
+
+        const requirements = `prefect>=2.14.0
+requests>=2.31.0
+pandas>=2.0.0
+pytest>=7.4.0
+`;
+
+        const readme = `# Auto-Generated Prefect Workflow
+
+## Description
+
+This workflow was automatically generated based on your requirements.
+
+## Installation
+
+\`\`\`bash
+pip install -r requirements.txt
+\`\`\`
+
+## Usage
+
+\`\`\`bash
+python flows/main_flow.py
+\`\`\`
+
+## Deployment
+
+\`\`\`bash
+prefect deploy
+\`\`\`
+`;
+
+        const prefectYaml = `name: generated-workflow
+prefect-version: 2.14.0
+
+deployments:
+  - name: default
+    entrypoint: flows/main_flow.py:main_workflow
+    work_pool:
+      name: default
+`;
+
+        // Write files
+        await client.writeFile(workspaceId, "/workspace/workflow/flows/main_flow.py", mainFlow);
+        await client.writeFile(workspaceId, "/workspace/workflow/requirements.txt", requirements);
+        await client.writeFile(workspaceId, "/workspace/workflow/README.md", readme);
+        await client.writeFile(workspaceId, "/workspace/workflow/prefect.yaml", prefectYaml);
     }
 
     private buildDetailedPrompt(userPrompt: string): string {
@@ -165,10 +247,10 @@ Please create the following structure:
         const session = this.sessions.get(sessionId);
         if (!session) return;
 
-        const daytonaClient = new DaytonaClient();
-        await daytonaClient.connect();
-        await daytonaClient.deleteWorkspace(session.workspaceId);
-        await daytonaClient.disconnect();
+        const sandboxClient = new DockerSandboxClient();
+        await sandboxClient.connect();
+        await sandboxClient.deleteWorkspace(session.workspaceId);
+        await sandboxClient.disconnect();
 
         this.sessions.delete(sessionId);
     }

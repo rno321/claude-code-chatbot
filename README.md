@@ -51,8 +51,8 @@ An AI-powered platform that automates the creation, testing, and deployment of P
 2. **Anthropic API Key** - Get from https://console.anthropic.com
 3. **Prefect Cloud Account** - Sign up at https://app.prefect.cloud
 4. **GitHub Token** - With access to AutoflowsDotDev organization
-5. **Exa API Key** - For code search capabilities
-6. **Daytona** - Running locally or accessible instance
+5. **Docker** - For isolated sandbox environments
+6. **Exa API Key** - For code search capabilities (optional)
 
 ## 📦 Installation
 
@@ -92,24 +92,18 @@ PREFECT_WORKSPACE=account_id/workspace_id
 GITHUB_TOKEN=your_github_token_here
 GITHUB_ORG=AutoflowsDotDev
 
-# Exa API Key (for search)
+# Exa API Key (for search - optional)
 EXA_API_KEY=your_exa_api_key_here
-
-# Daytona API (for sandbox)
-DAYTONA_API_URL=http://localhost:3986
-DAYTONA_API_KEY=your_daytona_api_key_here
 ```
 
 ## 🚦 Getting Started
 
-### 1. Start Daytona MCP Server (if running locally)
+### 1. Ensure Docker is running
 
 ```bash
-# Initialize Daytona MCP server (first time only)
-daytona mcp init
-
-# Start the MCP server
-daytona mcp start
+# Verify Docker is running
+docker --version
+docker ps
 ```
 
 ### 2. Run the development server

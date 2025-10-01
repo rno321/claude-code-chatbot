@@ -1,5 +1,4 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import axios, { AxiosInstance } from "axios";
 
 export interface DaytonaWorkspace {
     id: string;
@@ -9,130 +8,103 @@ export interface DaytonaWorkspace {
 }
 
 export class DaytonaClient {
-    private client: Client | null = null;
-    private transport: StdioClientTransport | null = null;
+    private apiClient: AxiosInstance;
+    private apiUrl: string;
+    private apiKey: string;
 
-    async connect() {
-        this.transport = new StdioClientTransport({
-            command: "npx",
-            args: ["-y", "@daytona/mcp-server"],
-            env: {
-                ...process.env,
-                DAYTONA_API_URL: process.env.DAYTONA_API_URL || "http://localhost:3986",
-                DAYTONA_API_KEY: process.env.DAYTONA_API_KEY || "",
+    constructor() {
+        this.apiUrl = process.env.DAYTONA_API_URL || "http://localhost:3986";
+        this.apiKey = process.env.DAYTONA_API_KEY || "";
+
+        this.apiClient = axios.create({
+            baseURL: this.apiUrl,
+            headers: {
+                "Content-Type": "application/json",
+                ...(this.apiKey && { "Authorization": `Bearer ${this.apiKey}` }),
             },
         });
+    }
 
-        this.client = new Client(
-            {
-                name: "prefect-workflow-generator",
-                version: "1.0.0",
-            },
-            {
-                capabilities: {},
-            }
-        );
-
-        await this.client.connect(this.transport);
+    async connect() {
+        // Test connection
+        try {
+            await this.apiClient.get("/health");
+        } catch (error) {
+            throw new Error(`Cannot connect to Daytona API at ${this.apiUrl}. Make sure Daytona MCP server is running with: daytona mcp start`);
+        }
     }
 
     async createWorkspace(name: string, repository?: string): Promise<DaytonaWorkspace> {
-        if (!this.client) {
-            throw new Error("Client not connected");
-        }
-
-        const result = await this.client.callTool({
-            name: "create_workspace",
-            arguments: {
+        try {
+            const response = await this.apiClient.post("/sandbox/create", {
                 name,
-                repository: repository || "blank",
-            },
-        });
-
-        return JSON.parse(result.content[0].text);
+                repository: repository || undefined,
+            });
+            return response.data;
+        } catch (error) {
+            throw new Error(`Failed to create workspace: ${error}`);
+        }
     }
 
     async executeInWorkspace(workspaceId: string, command: string) {
-        if (!this.client) {
-            throw new Error("Client not connected");
-        }
-
-        const result = await this.client.callTool({
-            name: "execute_command",
-            arguments: {
-                workspaceId,
+        try {
+            const response = await this.apiClient.post(`/sandbox/${workspaceId}/exec`, {
                 command,
-            },
-        });
-
-        return result;
+            });
+            return {
+                content: [{ type: "text" as const, text: response.data.output || response.data.stdout || "" }]
+            };
+        } catch (error) {
+            throw new Error(`Failed to execute command in workspace: ${error}`);
+        }
     }
 
     async writeFile(workspaceId: string, path: string, content: string) {
-        if (!this.client) {
-            throw new Error("Client not connected");
-        }
-
-        const result = await this.client.callTool({
-            name: "write_file",
-            arguments: {
-                workspaceId,
+        try {
+            const response = await this.apiClient.post(`/sandbox/${workspaceId}/file`, {
                 path,
                 content,
-            },
-        });
-
-        return result;
+            });
+            return {
+                content: [{ type: "text" as const, text: "File written successfully" }]
+            };
+        } catch (error) {
+            throw new Error(`Failed to write file: ${error}`);
+        }
     }
 
     async readFile(workspaceId: string, path: string) {
-        if (!this.client) {
-            throw new Error("Client not connected");
+        try {
+            const response = await this.apiClient.get(`/sandbox/${workspaceId}/file`, {
+                params: { path },
+            });
+            return {
+                content: [{ type: "text" as const, text: response.data.content || response.data }]
+            };
+        } catch (error) {
+            throw new Error(`Failed to read file: ${error}`);
         }
-
-        const result = await this.client.callTool({
-            name: "read_file",
-            arguments: {
-                workspaceId,
-                path,
-            },
-        });
-
-        return result;
     }
 
     async getWorkspaceStatus(workspaceId: string) {
-        if (!this.client) {
-            throw new Error("Client not connected");
+        try {
+            const response = await this.apiClient.get(`/sandbox/${workspaceId}`);
+            return response.data;
+        } catch (error) {
+            throw new Error(`Failed to get workspace status: ${error}`);
         }
-
-        const result = await this.client.callTool({
-            name: "get_workspace",
-            arguments: {
-                workspaceId,
-            },
-        });
-
-        return JSON.parse(result.content[0].text);
     }
 
     async deleteWorkspace(workspaceId: string) {
-        if (!this.client) {
-            throw new Error("Client not connected");
+        try {
+            await this.apiClient.delete(`/sandbox/${workspaceId}`);
+        } catch (error) {
+            throw new Error(`Failed to delete workspace: ${error}`);
         }
-
-        await this.client.callTool({
-            name: "delete_workspace",
-            arguments: {
-                workspaceId,
-            },
-        });
     }
 
     async disconnect() {
-        if (this.client) {
-            await this.client.close();
-        }
+        // No persistent connection to close
     }
 }
 

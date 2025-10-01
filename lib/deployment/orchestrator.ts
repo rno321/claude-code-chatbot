@@ -1,4 +1,4 @@
-import { DaytonaClient } from "../mcp/daytona-client";
+import { DockerSandboxClient } from "../sandbox/docker-sandbox";
 import { githubClient } from "../integrations/github";
 import { prefectClient } from "../integrations/prefect";
 import { communicationBridge } from "../communication/bridge";
@@ -16,11 +16,11 @@ export class DeploymentOrchestrator {
         workflowName: string
     ): Promise<DeploymentResult> {
         try {
-            const daytonaClient = new DaytonaClient();
-            await daytonaClient.connect();
+            const sandboxClient = new DockerSandboxClient();
+            await sandboxClient.connect();
 
             // Step 1: Collect all files from the sandbox
-            const files = await this.collectWorkflowFiles(daytonaClient, workspaceId);
+            const files = await this.collectWorkflowFiles(sandboxClient, workspaceId);
 
             // Step 2: Create GitHub repository
             const repoName = `workflow-${workflowName.toLowerCase().replace(/\s+/g, "-")}`;
@@ -43,7 +43,7 @@ export class DeploymentOrchestrator {
                 "default"
             );
 
-            await daytonaClient.disconnect();
+            await sandboxClient.disconnect();
 
             return {
                 success: true,
@@ -60,7 +60,7 @@ export class DeploymentOrchestrator {
     }
 
     private async collectWorkflowFiles(
-        client: DaytonaClient,
+        client: DockerSandboxClient,
         workspaceId: string
     ): Promise<Array<{ path: string; content: string }>> {
         const files: Array<{ path: string; content: string }> = [];
