@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - PREFECT_API_KEY=${PREFECT_API_KEY}
+      - PREFECT_WORKSPACE=${PREFECT_WORKSPACE}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - GITHUB_ORG=${GITHUB_ORG}
+      - EXA_API_KEY=${EXA_API_KEY}
+      - DAYTONA_API_URL=${DAYTONA_API_URL}
+      - DAYTONA_API_KEY=${DAYTONA_API_KEY}
+    depends_on:
+      - daytona
+    networks:
+      - workflow-network
+
+  daytona:
+    image: daytonaio/daytona:latest
+    ports:
+      - "3986:3986"
+    volumes:
+      - daytona-data:/data
+    networks:
+      - workflow-network
+
+networks:
+  workflow-network:
+    driver: bridge
+
+volumes:
+  daytona-data:
+
