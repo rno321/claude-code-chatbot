@@ -71,7 +71,14 @@ npm install
 
 3. Set up environment variables:
 
-Create a `.env.local` file in the root directory:
+Copy the template and fill in your API keys:
+
+```bash
+cp env.template .env.local
+# Edit .env.local with your actual API keys
+```
+
+Or create `.env.local` manually:
 
 ```env
 # Anthropic API Key
@@ -95,10 +102,14 @@ DAYTONA_API_KEY=your_daytona_api_key_here
 
 ## 🚦 Getting Started
 
-### 1. Start Daytona (if running locally)
+### 1. Start Daytona MCP Server (if running locally)
 
 ```bash
-daytona server
+# Initialize Daytona MCP server (first time only)
+daytona mcp init
+
+# Start the MCP server
+daytona mcp start
 ```
 
 ### 2. Run the development server

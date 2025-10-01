@@ -180,10 +180,13 @@ npm run setup
 
 # 3. Edit .env.local with your API keys
 
-# 4. Start Daytona
-daytona server
+# 4. Initialize Daytona MCP (first time only)
+daytona mcp init
 
-# 5. Run the app
+# 5. Start Daytona MCP server
+daytona mcp start
+
+# 6. Run the app
 npm run dev
 ```
 

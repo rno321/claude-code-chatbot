@@ -78,7 +78,7 @@ npm install
 Create a `.env.local` file:
 
 ```bash
-cp .env.example .env.local
+cp env.template .env.local
 ```
 
 Edit `.env.local` with your actual values:
@@ -103,13 +103,16 @@ DAYTONA_API_URL=http://localhost:3986
 DAYTONA_API_KEY=your_daytona_api_key_if_required
 ```
 
-## Step 6: Verify Daytona Connection
+## Step 6: Start Daytona MCP Server
 
 ```bash
-# Test Daytona is running
-daytona list
+# Initialize Daytona MCP (first time only)
+daytona mcp init
 
-# You should see an empty list or existing workspaces
+# Start the MCP server
+daytona mcp start
+
+# The server will run on http://localhost:3986
 ```
 
 ## Step 7: Run the Application
@@ -142,12 +145,12 @@ Open http://localhost:3000 in your browser.
 ### Cannot Connect to Daytona
 
 ```bash
-# Check if Daytona is running
+# Check if Daytona MCP server is running
 ps aux | grep daytona
 
-# Restart Daytona
-daytona server stop
-daytona server start
+# Stop and restart Daytona MCP server
+# Press Ctrl+C if running in foreground, then:
+daytona mcp start
 ```
 
 ### API Key Issues

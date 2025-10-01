@@ -28,7 +28,11 @@ echo ""
 # Check for .env.local
 if [ ! -f .env.local ]; then
     echo "⚙️  Creating .env.local from template..."
-    cat > .env.local << 'EOF'
+    if [ -f env.template ]; then
+        cp env.template .env.local
+        echo "✅ Created .env.local from env.template"
+    else
+        cat > .env.local << 'EOF'
 # Anthropic API Key
 ANTHROPIC_API_KEY=
 
@@ -47,7 +51,8 @@ EXA_API_KEY=
 DAYTONA_API_URL=http://localhost:3986
 DAYTONA_API_KEY=
 EOF
-    echo "✅ Created .env.local"
+        echo "✅ Created .env.local"
+    fi
     echo ""
     echo "⚠️  Please edit .env.local and add your API keys:"
     echo "   - ANTHROPIC_API_KEY (from https://console.anthropic.com)"
@@ -66,11 +71,13 @@ echo "🔍 Checking for Daytona..."
 if command -v daytona &> /dev/null; then
     echo "✅ Daytona is installed"
     
-    # Check if Daytona is running
+    # Check if Daytona MCP server is running
     if curl -s http://localhost:3986/health > /dev/null 2>&1; then
-        echo "✅ Daytona server is running"
+        echo "✅ Daytona MCP server is running"
     else
-        echo "⚠️  Daytona is not running. Start it with: daytona server"
+        echo "⚠️  Daytona MCP server is not running"
+        echo "   Initialize (first time): daytona mcp init"
+        echo "   Start server: daytona mcp start"
     fi
 else
     echo "⚠️  Daytona is not installed"
@@ -83,9 +90,10 @@ echo "✨ Setup complete!"
 echo ""
 echo "Next steps:"
 echo "1. Edit .env.local with your API keys"
-echo "2. Start Daytona (if not running): daytona server"
-echo "3. Run the development server: npm run dev"
-echo "4. Open http://localhost:3000 in your browser"
+echo "2. Initialize Daytona MCP (first time): daytona mcp init"
+echo "3. Start Daytona MCP server: daytona mcp start"
+echo "4. Run the development server: npm run dev"
+echo "5. Open http://localhost:3000 in your browser"
 echo ""
 echo "📚 Documentation:"
 echo "   - README.md - Overview and usage"

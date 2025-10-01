@@ -54,8 +54,11 @@ DAYTONA_API_URL=http://localhost:3986
 # Install Daytona (first time only)
 curl -sf https://download.daytona.io/daytona/install.sh | sh
 
-# Start Daytona server
-daytona server
+# Initialize Daytona MCP server (first time only)
+daytona mcp init
+
+# Start Daytona MCP server
+daytona mcp start
 ```
 
 ## 4. Run the App (30 seconds)
@@ -110,12 +113,11 @@ Create a workflow that monitors a website's uptime and sends Slack alerts if it'
 ### "Cannot connect to Daytona"
 
 ```bash
-# Check if Daytona is running
+# Check if Daytona MCP server is running
 curl http://localhost:3986/health
 
-# Restart Daytona
-daytona server stop
-daytona server start
+# Start Daytona MCP server (if not running)
+daytona mcp start
 ```
 
 ### "Anthropic API Error"

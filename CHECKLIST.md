@@ -16,7 +16,7 @@ Use this checklist before launching your Prefect Workflow Generator platform.
 - [ ] Dependencies installed (`npm install`)
 - [ ] `.env.local` file created
 - [ ] All environment variables set (`npm run check-env`)
-- [ ] Daytona server running (`curl http://localhost:3986/health`)
+- [ ] Daytona MCP server running (`curl http://localhost:3986/health`)
 
 ### API Keys Configuration
 
